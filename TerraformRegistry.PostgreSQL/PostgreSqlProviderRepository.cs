@@ -121,11 +121,8 @@ public sealed class PostgreSqlProviderRepository : IProviderRepository
             }
         }
 
-        foreach (var provider in released)
-        {
-            if (versionsByProvider.TryGetValue(provider.Id, out var versions))
-                provider.LatestVersion = versions.Max(SemVerVersionComparer.Instance);
-        }
+        foreach (var provider in released.Where(p => versionsByProvider.ContainsKey(p.Id)))
+            provider.LatestVersion = versionsByProvider[provider.Id].Max(SemVerVersionComparer.Instance);
     }
 
     public async Task<TerraformProvider?> GetProviderAsync(string providerNamespace, string type)

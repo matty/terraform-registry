@@ -123,11 +123,8 @@ public sealed class SqliteProviderRepository : IProviderRepository
             }
         }
 
-        foreach (var provider in released)
-        {
-            if (versionsByProvider.TryGetValue(provider.Id.ToString(), out var versions))
-                provider.LatestVersion = versions.Max(SemVerVersionComparer.Instance);
-        }
+        foreach (var provider in released.Where(p => versionsByProvider.ContainsKey(p.Id.ToString())))
+            provider.LatestVersion = versionsByProvider[provider.Id.ToString()].Max(SemVerVersionComparer.Instance);
     }
 
     public async Task<TerraformProvider?> GetProviderAsync(string providerNamespace, string type)
