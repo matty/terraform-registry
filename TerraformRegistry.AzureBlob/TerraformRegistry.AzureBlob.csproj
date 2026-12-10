@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
-        <ProjectReference Include="..\TerraformRegistry.API\TerraformRegistry.API.csproj"/>
+        <ProjectReference Include="..\TerraformRegistry.API\TerraformRegistry.API.csproj" />
     </ItemGroup>
 
     <PropertyGroup>
@@ -11,10 +11,10 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Azure.Identity" Version="1.21.0"/>
-        <PackageReference Include="Azure.Storage.Blobs" Version="12.30.2"/>
-        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.15"/>
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15"/>
+        <PackageReference Include="Azure.Identity" Version="1.21.0" />
+        <PackageReference Include="Azure.Storage.Blobs" Version="12.30.2" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     </ItemGroup>
 
 </Project>

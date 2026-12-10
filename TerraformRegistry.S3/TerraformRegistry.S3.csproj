@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
-        <ProjectReference Include="..\TerraformRegistry.API\TerraformRegistry.API.csproj"/>
+        <ProjectReference Include="..\TerraformRegistry.API\TerraformRegistry.API.csproj" />
     </ItemGroup>
 
     <PropertyGroup>
@@ -11,9 +11,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="AWSSDK.S3" Version="4.1.2.1"/>
-        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.15"/>
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15"/>
+        <PackageReference Include="AWSSDK.S3" Version="4.1.2.1" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     </ItemGroup>
 
 </Project>
