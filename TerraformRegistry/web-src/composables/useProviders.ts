@@ -11,6 +11,26 @@ export interface TerraformProvider {
   created_at?: string;
   updated_at?: string;
   deleted_at?: string | null;
+  // Listing-only summary of active versions.
+  latest_version?: string | null;
+  version_count?: number;
+  last_published_at?: string | null;
+}
+
+export type ProviderSortField = 'name' | 'published' | 'versions';
+export type ProviderSortOrder = 'asc' | 'desc';
+
+export interface ProviderListQuery {
+  q?: string;
+  namespace?: string;
+  sort?: ProviderSortField;
+  order?: ProviderSortOrder;
+  offset?: number;
+  limit?: number;
+}
+
+export interface ProviderFacets {
+  namespaces: string[];
 }
 
 export interface ProviderPlatform {
@@ -134,22 +154,34 @@ export function useProviders() {
   ): string => `${versionPath(namespace, type, version)}/platforms/${encoded(os)}/${encoded(arch)}`;
 
   const listProviders = async (
-    q = '',
-    offset = 0,
-    limit = 20
+    query: ProviderListQuery = {}
   ): Promise<ProvidersResponse> => {
+    const { offset = 0, limit = 25, q, namespace, sort, order } = query;
     const params = new URLSearchParams({
       offset: String(offset),
       limit: String(limit),
     });
 
-    if (q.trim()) {
-      params.set('q', q);
-    }
+    if (q?.trim()) params.set('q', q.trim());
+    if (namespace) params.set('namespace', namespace);
+    if (sort) params.set('sort', sort);
+    if (order) params.set('order', order);
 
     return await $fetch<ProvidersResponse>(`/api/providers?${params.toString()}`, {
       headers: getAuthHeaders(),
     });
+  };
+
+  const getProviderFacets = async (): Promise<ProviderFacets> => {
+    try {
+      return await $fetch<ProviderFacets>('/api/providers/facets', {
+        headers: getAuthHeaders(),
+      });
+    } catch (err) {
+      // The namespace filter degrades to "All" rather than blocking the listing.
+      console.error('Error fetching provider facets:', err);
+      return { namespaces: [] };
+    }
   };
 
   const createProvider = async (
@@ -336,6 +368,7 @@ export function useProviders() {
 
   return {
     listProviders,
+    getProviderFacets,
     createProvider,
     getProvider,
     updateProvider,

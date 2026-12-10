@@ -145,14 +145,35 @@ public static class ProviderHandlers
         HttpContext context,
         string? q,
         int offset,
-        int limit)
+        int limit,
+        string? @namespace = null,
+        string? sort = null,
+        string? order = null)
     {
         var denied = CheckPermission(context, Permissions.ProvidersRead);
         if (denied != null) return denied;
 
-        var providers = await providerService.ListProvidersAsync(q, offset, limit);
-        var total = await providerService.CountProvidersAsync(q);
+        var query = new ProviderListQuery
+        {
+            Q = q,
+            Namespace = @namespace,
+            Sort = sort,
+            Order = order,
+            Offset = offset,
+            Limit = limit
+        };
+        var providers = await providerService.ListProvidersAsync(query);
+        var total = await providerService.CountProvidersAsync(query);
         return Results.Ok(new { providers, offset = Math.Max(0, offset), limit = Math.Clamp(limit, 1, 100), total });
+    }
+
+    public static async Task<IResult> GetProviderFacets(IProviderRegistryService providerService, HttpContext context)
+    {
+        var denied = CheckPermission(context, Permissions.ProvidersRead);
+        if (denied != null) return denied;
+
+        var namespaces = await providerService.ListProviderNamespacesAsync();
+        return Results.Ok(new { namespaces });
     }
 
     public static async Task<IResult> CreateProvider(

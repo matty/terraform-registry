@@ -65,6 +65,61 @@ public class ProviderManagementApiTests(ITestOutputHelper output) : IntegrationT
     }
 
     [Fact]
+    public async Task ListProvidersFiltersByNamespaceSortsByVersionsAndSummarisesVersions()
+    {
+        var client = await CreateClientWithPermissionsAsync(
+            "provider-list-sort@example.com",
+            "provider-list-sort",
+            [Permissions.ProvidersPublish, Permissions.ProvidersRead]);
+        var ns = NewNamespace();
+        var other = NewNamespace();
+        await SeedProviderVersionsAsync(ns, "few", "1.0.0");
+        await SeedProviderVersionsAsync(ns, "many", "1.9.0", "1.10.0", "1.2.0");
+        await SeedProviderVersionsAsync(other, "elsewhere", "1.0.0", "2.0.0", "3.0.0", "4.0.0");
+
+        var response = await client.GetAsync($"/api/providers?namespace={ns}&sort=versions&order=desc&limit=10");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(2, json.GetProperty("total").GetInt32());
+        var providers = json.GetProperty("providers").EnumerateArray().ToList();
+        Assert.Equal(["many", "few"], providers.Select(p => p.GetProperty("type").GetString()));
+        Assert.Equal("1.10.0", providers[0].GetProperty("latest_version").GetString());
+        Assert.Equal(3, providers[0].GetProperty("version_count").GetInt32());
+        Assert.True(providers[0].TryGetProperty("last_published_at", out _));
+    }
+
+    [Fact]
+    public async Task ProviderFacetsListActiveNamespaces()
+    {
+        var client = await CreateClientWithPermissionsAsync(
+            "provider-facets@example.com",
+            "provider-facets",
+            [Permissions.ProvidersPublish, Permissions.ProvidersRead]);
+        var ns = NewNamespace();
+        await CreateProviderAsync(client, ns);
+
+        var response = await client.GetAsync("/api/providers/facets");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains(ns, json.GetProperty("namespaces").EnumerateArray().Select(n => n.GetString()));
+    }
+
+    [Fact]
+    public async Task ProviderFacetsRequireProvidersRead()
+    {
+        var client = await CreateClientWithPermissionsAsync(
+            "provider-facets-denied@example.com",
+            "provider-facets-denied",
+            [Permissions.ModulesRead]);
+
+        var response = await client.GetAsync("/api/providers/facets");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
     public async Task CreateProviderWithPublishPermissionReturnsCreatedAndCanBeRead()
     {
         var client = await CreateClientWithPermissionsAsync(
@@ -397,6 +452,21 @@ public class ProviderManagementApiTests(ITestOutputHelper output) : IntegrationT
                 Shasum = ValidShasum
             });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    private async Task SeedProviderVersionsAsync(string ns, string type, params string[] versions)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IProviderRepository>();
+        var provider = await repository.CreateProviderAsync(new TerraformProvider
+        {
+            Namespace = ns,
+            Type = type,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        });
+        foreach (var version in versions)
+            await repository.CreateProviderVersionAsync(provider.Id, version, ["5.0"], "ABC123");
     }
 
     private async Task MarkPlatformPackageUploadedAsync(string ns)

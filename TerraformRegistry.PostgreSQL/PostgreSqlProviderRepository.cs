@@ -17,47 +17,115 @@ public sealed class PostgreSqlProviderRepository : IProviderRepository
         _connectionString = connectionString;
     }
 
-    public async Task<IReadOnlyList<TerraformProvider>> ListProvidersAsync(string? q, int offset, int limit)
+    private const string ListFilter = @"
+            WHERE p.deleted_at IS NULL
+              AND (CAST(@like AS text) IS NULL OR p.namespace ILIKE @like OR p.type ILIKE @like OR p.display_name ILIKE @like OR p.description ILIKE @like)
+              AND (CAST(@namespace AS text) IS NULL OR p.namespace = @namespace)";
+
+    public async Task<IReadOnlyList<TerraformProvider>> ListProvidersAsync(ProviderListQuery query)
     {
         await using var connection = await OpenConnectionAsync();
-        await using var command = new NpgsqlCommand(@"
-            SELECT id, namespace, type, display_name, description, source_repository_url, created_by, created_at, updated_at, deleted_at
-            FROM providers
-            WHERE deleted_at IS NULL
-              AND (CAST(@like AS text) IS NULL OR namespace ILIKE @like OR type ILIKE @like OR display_name ILIKE @like OR description ILIKE @like)
-            ORDER BY namespace, type
+        // The ORDER BY comes from a fixed whitelist (ProviderListOrdering); no caller input reaches it.
+        await using var command = new NpgsqlCommand($@"
+            SELECT p.id, p.namespace, p.type, p.display_name, p.description, p.source_repository_url, p.created_by,
+                   p.created_at, p.updated_at, p.deleted_at, COALESCE(v.version_count, 0), v.last_published_at
+            FROM providers p
+            LEFT JOIN (
+                SELECT provider_id, COUNT(*)::int AS version_count, MAX(published_at) AS last_published_at
+                FROM provider_versions
+                WHERE deleted_at IS NULL
+                GROUP BY provider_id
+            ) v ON v.provider_id = p.id
+            {ListFilter}
+            {ProviderListOrdering.BuildOrderByClause(query.Sort, query.Order)}
             LIMIT @limit OFFSET @offset", connection);
-        command.Parameters.Add(new NpgsqlParameter("@like", NpgsqlDbType.Text)
-        {
-            Value = string.IsNullOrWhiteSpace(q) ? DBNull.Value : $"%{q}%"
-        });
-        command.Parameters.AddWithValue("@limit", limit);
-        command.Parameters.AddWithValue("@offset", offset);
+        AddListFilterParameters(command, query);
+        command.Parameters.AddWithValue("@limit", query.Limit);
+        command.Parameters.AddWithValue("@offset", query.Offset);
 
         var providers = new List<TerraformProvider>();
-        await using var reader = await command.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+        await using (var reader = await command.ExecuteReaderAsync())
         {
-            providers.Add(MapProvider(reader));
+            while (await reader.ReadAsync())
+            {
+                var provider = MapProvider(reader);
+                provider.VersionCount = reader.GetInt32(10);
+                provider.LastPublishedAt = ReadNullableDateTime(reader, 11);
+                providers.Add(provider);
+            }
         }
 
+        await FillLatestVersionsAsync(connection, providers);
         return providers;
     }
 
-    public async Task<int> CountProvidersAsync(string? q)
+    public async Task<int> CountProvidersAsync(ProviderListQuery query)
     {
         await using var connection = await OpenConnectionAsync();
-        await using var command = new NpgsqlCommand(@"
-            SELECT COUNT(*)
-            FROM providers
-            WHERE deleted_at IS NULL
-              AND (CAST(@like AS text) IS NULL OR namespace ILIKE @like OR type ILIKE @like OR display_name ILIKE @like OR description ILIKE @like)", connection);
-        command.Parameters.Add(new NpgsqlParameter("@like", NpgsqlDbType.Text)
-        {
-            Value = string.IsNullOrWhiteSpace(q) ? DBNull.Value : $"%{q}%"
-        });
+        await using var command = new NpgsqlCommand($"SELECT COUNT(*) FROM providers p {ListFilter}", connection);
+        AddListFilterParameters(command, query);
 
         return Convert.ToInt32(await command.ExecuteScalarAsync(), CultureInfo.InvariantCulture);
+    }
+
+    public async Task<IReadOnlyList<string>> ListProviderNamespacesAsync()
+    {
+        await using var connection = await OpenConnectionAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT DISTINCT namespace FROM providers WHERE deleted_at IS NULL ORDER BY namespace", connection);
+
+        var namespaces = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+            namespaces.Add(reader.GetString(0));
+
+        return namespaces;
+    }
+
+    private static void AddListFilterParameters(NpgsqlCommand command, ProviderListQuery query)
+    {
+        command.Parameters.Add(new NpgsqlParameter("@like", NpgsqlDbType.Text)
+        {
+            Value = string.IsNullOrWhiteSpace(query.Q) ? DBNull.Value : $"%{query.Q}%"
+        });
+        command.Parameters.Add(new NpgsqlParameter("@namespace", NpgsqlDbType.Text)
+        {
+            Value = string.IsNullOrWhiteSpace(query.Namespace) ? DBNull.Value : query.Namespace
+        });
+    }
+
+    // Latest is the highest SemVer among active versions, which SQL cannot order, so it is
+    // resolved for the current page only rather than per provider (no N+1).
+    private static async Task FillLatestVersionsAsync(NpgsqlConnection connection, List<TerraformProvider> providers)
+    {
+        var released = providers.Where(p => p.VersionCount > 0).ToList();
+        if (released.Count == 0) return;
+
+        await using var command = new NpgsqlCommand(@"
+            SELECT provider_id, version FROM provider_versions
+            WHERE deleted_at IS NULL AND provider_id = ANY(@ids)", connection);
+        command.Parameters.Add(new NpgsqlParameter("@ids", NpgsqlDbType.Array | NpgsqlDbType.Uuid)
+        {
+            Value = released.Select(p => p.Id).ToArray()
+        });
+
+        var versionsByProvider = new Dictionary<Guid, List<string>>();
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                var providerId = reader.GetGuid(0);
+                if (!versionsByProvider.TryGetValue(providerId, out var versions))
+                    versionsByProvider[providerId] = versions = [];
+                versions.Add(reader.GetString(1));
+            }
+        }
+
+        foreach (var provider in released)
+        {
+            if (versionsByProvider.TryGetValue(provider.Id, out var versions))
+                provider.LatestVersion = versions.Max(SemVerVersionComparer.Instance);
+        }
     }
 
     public async Task<TerraformProvider?> GetProviderAsync(string providerNamespace, string type)
