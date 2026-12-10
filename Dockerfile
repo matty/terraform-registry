@@ -49,7 +49,11 @@ RUN dotnet publish TerraformRegistry.csproj -c Release -o /app/publish /p:UseApp
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:9dd98219c969bce690111b002347724bbcb903c4604ec3bd09b452ed640b816a AS final
 WORKDIR /app
 ENV TF_REG_Sqlite__ConnectionString="Data Source=/data/terraform.db"
-RUN apk add --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0
+# Security floors for Alpine fixes the digest-pinned base has not picked up yet.
+# Use minimum revisions (>=), never exact ones: Alpine deletes superseded
+# revisions from its mirrors, so an exact pin breaks the build on the next patch.
+# Once a base-image digest refresh ships the fix, the floor is a no-op; remove it.
+RUN apk add --no-cache 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32'
 COPY --from=publish /app/publish .
 COPY --from=terraform-config-inspect /out/terraform-config-inspect /usr/local/bin/terraform-config-inspect
 RUN mkdir -p /app/modules /app/providers /data && chown app:app /app/modules /app/providers /data
