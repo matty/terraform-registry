@@ -12,6 +12,9 @@
     "dependencies"
   ],
   "minimumReleaseAge": "14 days",
+  "constraints": {
+    "npm": "^11.21.3"
+  },
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
     "labels": [
@@ -23,7 +26,7 @@
     "rangeStrategy": "update-lockfile"
   },
   "lockFileMaintenance": {
-    "description": "Off because regenerating web-src/package-lock.json fails on npm 12 with EALLOWREMOTE, and a refresh limited to aged releases would downgrade packages deliberately raised past the soak by security fixes (nuxt, node-forge). Grouped npm and vulnerability PRs keep dependencies moving.",
+    "description": "Off because a refresh limited to aged releases would downgrade packages deliberately raised past the soak by security fixes (nuxt, node-forge, tar, cross-spawn). Grouped npm and vulnerability PRs keep dependencies moving. The npm 12 EALLOWREMOTE failure that also blocked it is handled by the npm constraint (npm/cli#9800).",
     "enabled": false
   },
   "prConcurrentLimit": 10,
