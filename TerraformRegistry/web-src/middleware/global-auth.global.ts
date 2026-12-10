@@ -1,3 +1,5 @@
+import { loginRouteFor } from "~/utils/returnPath";
+
 export default defineNuxtRouteMiddleware(async (to) => {
   // Skip middleware for login and callback pages
   if (to.path === "/login" || to.path === "/callback") {
@@ -25,7 +27,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
       }
     }
 
-    return navigateTo("/login");
+    return navigateTo(loginRouteFor(to.fullPath));
   }
 });
 

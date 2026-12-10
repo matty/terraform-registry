@@ -79,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import { safeReturnPath } from "~/utils/returnPath";
 definePageMeta({
   layout: false,
 });
@@ -101,10 +102,8 @@ const isLoadingProviders = ref(true);
 const isDevLoggingIn = ref(false);
 const selectedProvider = ref<string | null>(null);
 const errorMessage = ref("");
-const returnTo = computed(() => {
-  const value = route.query.returnTo;
-  return typeof value === "string" && value.startsWith("/") ? value : undefined;
-});
+const returnTo = computed(() => safeReturnPath(route.query.returnTo));
+const afterLogin = () => navigateTo(returnTo.value ?? "/");
 
 // Handle error from OAuth callback
 const errorParam = route.query.error as string | undefined;
@@ -130,14 +129,14 @@ onMounted(async () => {
 
   // If dev bypass already authenticated, redirect immediately
   if (devLoggedIn && isAuthenticated.value) {
-    navigateTo("/");
+    afterLogin();
     return;
   }
 
   // Otherwise check for existing session (OIDC cookie, etc.)
   await checkSession();
   if (isAuthenticated.value) {
-    navigateTo("/");
+    afterLogin();
   }
 });
 
@@ -154,7 +153,7 @@ const handleDevLogin = async () => {
   try {
     const success = await loginDevBypass();
     if (success) {
-      navigateTo("/");
+      afterLogin();
     } else {
       errorMessage.value = "Dev bypass login failed";
     }
