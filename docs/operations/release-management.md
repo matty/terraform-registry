@@ -35,6 +35,20 @@ the immutable registry digest for the exact candidate SHA and version before
 approving rollout. A local Docker image ID or a mutable tag is not acceptable
 digest evidence.
 
+To verify a candidate without a labelled PR, Dispatch the workflow on the candidate's own
+branch or tag, passing that commit as `candidate_sha`:
+
+```bash
+gh workflow run ci.yaml --ref <candidate-branch-or-tag> \
+  -f candidate_sha="$(git rev-parse <candidate-branch-or-tag>)" \
+  -f candidate_ref=refs/heads/<candidate-branch>   # or refs/tags/<tag>
+```
+
+The job checks out the dispatched commit and fails unless it equals
+`candidate_sha`. It never checks out a commit named only by input, because the
+job runs in the dispatched ref's cache scope and foreign code could poison
+caches that ref's builds later restore.
+
 The image is designed to run as the non-root `app` user. Retain the existing
 writable mounts for `/app/modules`, `/app/providers`, and `/data` when using
 local storage; the storage verification checks exercise those paths.
