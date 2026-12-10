@@ -64,7 +64,9 @@ for alternative_lockfile in "$FRONTEND_DIR/yarn.lock" "$FRONTEND_DIR/bun.lock" "
 done
 
 grep -Eq '"nuxt"[[:space:]]*:[[:space:]]*"\^4\.' "$PACKAGE_MANIFEST"
-grep -Eq '"@nuxt/ui"[[:space:]]*:[[:space:]]*"\^4\.11\.' "$PACKAGE_MANIFEST"
+# Guard the major only: the lockfile and the 14-day soak control minor/patch
+# movement, and pinning the minor here failed every routine @nuxt/ui update.
+grep -Eq '"@nuxt/ui"[[:space:]]*:[[:space:]]*"\^4\.' "$PACKAGE_MANIFEST"
 
 grep -Eq '^ARG TERRAFORM_CONFIG_INSPECT_VERSION=[0-9a-f]{40}$' "$DOCKERFILE"
 validate_dockerfile_bases "$DOCKERFILE"
