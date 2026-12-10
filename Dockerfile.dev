@@ -1,6 +1,9 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build-env
 WORKDIR /app
 
+# Keep the NuGet cache under /app so the non-root user below owns it.
+ENV NUGET_PACKAGES=/app/.nuget/packages
+
 # Copy csproj and restore dependencies
 COPY ["TerraformRegistry/TerraformRegistry.csproj", "TerraformRegistry/"]
 RUN dotnet restore "TerraformRegistry/TerraformRegistry.csproj"
@@ -8,18 +11,21 @@ RUN dotnet restore "TerraformRegistry/TerraformRegistry.csproj"
 # Copy everything else
 COPY . ./
 
-# Set up for development
+# Run as the SDK image's built-in non-root user. dotnet watch writes bin/ and
+# obj/, and the app writes modules, so hand /app over to it.
+RUN mkdir -p /app/modules && chown -R app:app /app
+USER app
+
+# Non-root cannot bind ports below 1024, so listen on 8080. Plain HTTP only:
+# the image has no development certificate; terminate TLS in front of it.
 WORKDIR /app/TerraformRegistry
-EXPOSE 80
-EXPOSE 443
+EXPOSE 8080
 
-# Create modules directory
-RUN mkdir -p /app/modules
-
-# Use environment variables for configuration
+# The app binds the port from PORT/Port config; ASPNETCORE_URLS and --urls
+# are ignored (see Program.cs).
+ENV PORT=8080
 ENV ASPNETCORE_ENVIRONMENT=Development
 ENV DOTNET_USE_POLLING_FILE_WATCHER=1
-ENV ASPNETCORE_URLS=http://+:80;https://+:443
 
 # Run in development mode with hot reload
-ENTRYPOINT ["dotnet", "watch", "run", "--no-restore", "--urls", "http://+:80;https://+:443"]
+ENTRYPOINT ["dotnet", "watch", "run", "--no-restore"]
