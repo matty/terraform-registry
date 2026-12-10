@@ -116,9 +116,6 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
           limit-severities-for-sarif: true
-          # DEV-DOCKER-001: tracked exception until P1-DOCKER makes the development image non-root.
-          # Expires 2026-09-30; do not add further skip-files without a reviewed exception.
-          skip-files: Dockerfile.dev
 
       - name: Upload Trivy filesystem scan
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
