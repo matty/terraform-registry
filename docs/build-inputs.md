@@ -16,7 +16,7 @@ is responsible for proposing reviewed updates.
 | ASP.NET runtime | `mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:9dd98219c969bce690111b002347724bbcb903c4604ec3bd09b452ed640b816a`; Alpine floors `busybox>=1.37.0-r32`, `busybox-binsh>=1.37.0-r32`, `ssl_client>=1.37.0-r32` | Release Docker image. OS patches normally arrive with base-image digest refreshes, which skip the release-age soak. Floors (`>=`) cover only the gap before Microsoft rebuilds; they never go stale the way exact revision pins did, and become no-ops once the base catches up. |
 | Development .NET SDK | `mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd` | Development Docker image |
 | PostgreSQL | `postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328` | Development Compose stack and storage-emulator smoke tests |
-| pgAdmin | `dpage/pgadmin4:latest@sha256:3591b3d02910dcd817dec6fcaa681c278ba6966945283dd0ea0042731c330c83` | Development Compose stack |
+| pgAdmin | `dpage/pgadmin4:latest@sha256:be5b963a2c81bef2aef121e88d0258842b9594f096d83eb95ab6b11f071e1077` | Development Compose stack |
 | Azurite | `mcr.microsoft.com/azure-storage/azurite:3.33.0@sha256:2628ee10a72833cc344b9d194cd8b245543892b307d16cf26a2cf55a15b816af` | Azure Blob storage-emulator smoke tests |
 | MinIO server | `pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372` | S3-compatible storage-emulator smoke tests |
 | MinIO client | `pgsty/mc:RELEASE.2026-10-18T00-00-00Z@sha256:6ecdaec70bc5e8cf9d0e9a70c190f3beb1c83f11617ff4333f1fcd71ab1daf18` | S3-compatible storage-emulator initialization |
