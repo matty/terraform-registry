@@ -126,14 +126,27 @@ public sealed class ProviderRegistryService : IProviderRegistryService
         }
     }
 
-    public Task<IReadOnlyList<TerraformProvider>> ListProvidersAsync(string? q, int offset, int limit)
+    public Task<IReadOnlyList<TerraformProvider>> ListProvidersAsync(ProviderListQuery query)
     {
-        return _repository.ListProvidersAsync(q, Math.Max(0, offset), Math.Clamp(limit, 1, 100));
+        return _repository.ListProvidersAsync(new ProviderListQuery
+        {
+            Q = query.Q,
+            Namespace = query.Namespace,
+            Sort = query.Sort,
+            Order = query.Order,
+            Offset = Math.Max(0, query.Offset),
+            Limit = Math.Clamp(query.Limit, 1, 100)
+        });
     }
 
-    public Task<int> CountProvidersAsync(string? q)
+    public Task<int> CountProvidersAsync(ProviderListQuery query)
     {
-        return _repository.CountProvidersAsync(q);
+        return _repository.CountProvidersAsync(query);
+    }
+
+    public Task<IReadOnlyList<string>> ListProviderNamespacesAsync()
+    {
+        return _repository.ListProviderNamespacesAsync();
     }
 
     public Task<TerraformProvider?> GetProviderAsync(string providerNamespace, string type)

@@ -14,4 +14,17 @@ public sealed class TerraformProvider
     [JsonPropertyName("created_at")] public DateTime CreatedAt { get; set; }
     [JsonPropertyName("updated_at")] public DateTime UpdatedAt { get; set; }
     [JsonPropertyName("deleted_at")] public DateTime? DeletedAt { get; set; }
+
+    // Listing-only summary of the provider's active versions; null outside the listing.
+    [JsonPropertyName("latest_version")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LatestVersion { get; set; }
+
+    [JsonPropertyName("version_count")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? VersionCount { get; set; }
+
+    [JsonPropertyName("last_published_at")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? LastPublishedAt { get; set; }
 }

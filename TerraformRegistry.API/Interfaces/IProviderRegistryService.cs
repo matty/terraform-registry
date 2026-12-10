@@ -11,8 +11,9 @@ public interface IProviderRegistryService
         string? clientIp, string? userAgent, CancellationToken cancellationToken);
 
     Task<TerraformProvider> CreateProviderAsync(CreateProviderRequest request, string? actorUserId);
-    Task<IReadOnlyList<TerraformProvider>> ListProvidersAsync(string? q, int offset, int limit);
-    Task<int> CountProvidersAsync(string? q);
+    Task<IReadOnlyList<TerraformProvider>> ListProvidersAsync(ProviderListQuery query);
+    Task<int> CountProvidersAsync(ProviderListQuery query);
+    Task<IReadOnlyList<string>> ListProviderNamespacesAsync();
     Task<TerraformProvider?> GetProviderAsync(string providerNamespace, string type);
     Task<bool> UpdateProviderAsync(string providerNamespace, string type, UpdateProviderRequest request);
     Task<bool> DeleteProviderAsync(string providerNamespace, string type);

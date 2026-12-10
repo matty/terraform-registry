@@ -25,8 +25,14 @@ internal static class ProviderEndpointMappingExtensions
         var uploadOptions = app.Services.GetRequiredService<ProviderUploadOptions>();
 
         app.MapGet("/api/providers",
-                (IProviderRegistryService service, HttpContext context, string? q, int offset = 0, int limit = 20) =>
-                    ProviderHandlers.ListProviders(service, context, q, offset, limit))
+                (IProviderRegistryService service, HttpContext context, string? q, int offset = 0, int limit = 20,
+                        string? @namespace = null, string? sort = null, string? order = null) =>
+                    ProviderHandlers.ListProviders(service, context, q, offset, limit, @namespace, sort, order))
+            .WithTags("Providers");
+
+        app.MapGet("/api/providers/facets",
+                (IProviderRegistryService service, HttpContext context) =>
+                    ProviderHandlers.GetProviderFacets(service, context))
             .WithTags("Providers");
 
         app.MapPost("/api/providers", (IProviderRegistryService service, HttpContext context, HttpRequest request) =>

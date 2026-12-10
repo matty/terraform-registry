@@ -4,8 +4,9 @@ namespace TerraformRegistry.API.Interfaces;
 
 public interface IProviderRepository
 {
-    Task<IReadOnlyList<TerraformProvider>> ListProvidersAsync(string? q, int offset, int limit);
-    Task<int> CountProvidersAsync(string? q);
+    Task<IReadOnlyList<TerraformProvider>> ListProvidersAsync(ProviderListQuery query);
+    Task<int> CountProvidersAsync(ProviderListQuery query);
+    Task<IReadOnlyList<string>> ListProviderNamespacesAsync();
     Task<TerraformProvider?> GetProviderAsync(string providerNamespace, string type);
     Task<TerraformProvider> CreateProviderAsync(TerraformProvider provider);
     Task<bool> UpdateProviderAsync(string providerNamespace, string type, string? displayName, string? description, string? sourceRepositoryUrl);
