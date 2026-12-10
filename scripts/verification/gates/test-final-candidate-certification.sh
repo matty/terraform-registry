@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 GATE="${FINAL_CANDIDATE_GATE:-$ROOT/scripts/verification/gates/final-candidate-certification.sh}"
 WORKFLOW="${FINAL_CANDIDATE_WORKFLOW:-$ROOT/.github/workflows/ci.yaml}"
-RUNBOOK="${FINAL_CANDIDATE_RUNBOOK:-$ROOT/docs/release-operations-runbook.md}"
+RUNBOOK="${FINAL_CANDIDATE_RUNBOOK:-$ROOT/docs/operations/release-management.md}"
 
 test -x "$GATE"
 
@@ -99,7 +99,13 @@ if grep -Fq 'github.ref' <<<"$job"; then
 fi
 grep -Fxq '          echo "sha=$candidate_sha" >> "$GITHUB_OUTPUT"' <<<"$job"
 grep -Fxq '          echo "ref=$candidate_ref" >> "$GITHUB_OUTPUT"' <<<"$job"
-grep -Fxq '          ref: ${{ steps.candidate.outputs.sha }}' <<<"$job"
+grep -Fxq '          ref: ${{ github.event.pull_request.head.sha }}' <<<"$job"
+if grep -Fq 'ref: ${{ steps.candidate.outputs.sha }}' <<<"$job" || grep -Fq 'ref: ${{ inputs.' <<<"$job"; then
+  echo 'Final-candidate certification must not check out an input-chosen commit (cache poisoning).' >&2
+  exit 1
+fi
+grep -Fq 'dispatch this workflow on the candidate' <<<"$job"
+grep -Fq 'Dispatch the workflow on the candidate' "$RUNBOOK"
 grep -Fxq '      - name: Validate candidate reference provenance' <<<"$job"
 grep -Fxq '          git check-ref-format "$CANDIDATE_REF"' <<<"$job"
 case_pattern_count="$(grep -Fxc '            refs/heads/*|refs/tags/*) ;;' <<<"$job" || true)"
@@ -165,7 +171,7 @@ if [[ "${FINAL_CANDIDATE_SKIP_MUTATION:-false}" != true ]]; then
     'id: candidate' \
     'echo "sha=$candidate_sha" >> "$GITHUB_OUTPUT"' \
     'echo "ref=$candidate_ref" >> "$GITHUB_OUTPUT"' \
-    'ref: ${{ steps.candidate.outputs.sha }}' \
+    'ref: ${{ github.event.pull_request.head.sha }}' \
     'Validate candidate reference provenance' \
     'git check-ref-format "$CANDIDATE_REF"' \
     'refs/heads/*|refs/tags/*)' \
